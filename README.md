@@ -23,178 +23,178 @@ Check Current Network Configuration
 
 Examine your current network setup before making changes to understand existing configuration and identify the network interfaces available on your Ubuntu system.
 
-    Display network interfaces and current IP addresses.
+Display network interfaces and current IP addresses.
 
-$ ip addr show
+    $ ip addr show
 
-    Check the default route and gateway.
+Check the default route and gateway.
 
-$ ip route show
+    $ ip route show
 
-    Identify the network management system in use.
+Identify the network management system in use.
 
-$ systemctl is-active NetworkManager
+    $ systemctl is-active NetworkManager
 
-$ systemctl is-active systemd-networkd
+    $ systemctl is-active systemd-networkd
 
-    Check if Netplan is available and configured.
+Check if Netplan is available and configured.
 
-$ ls /etc/netplan/
+    $ ls /etc/netplan/
 
-$ sudo netplan status
+    $ sudo netplan status
 
-    View current DNS configuration.
+View current DNS configuration.
 
-$ systemd-resolve --status
+    $ systemd-resolve --status
 
-$ cat /etc/resolv.conf
+    $ cat /etc/resolv.conf
 
 Configure Static IP Using Netplan (Ubuntu 18.04+)
 
 Netplan is Ubuntu’s default network configuration system for versions 18.04 and later. It uses YAML files to define network settings and generates appropriate backend configurations.
 
-    Identify your network interface name.
+Identify your network interface name.
 
-$ ip link show
+    $ ip link show
 
 Note the interface name (typically starts with enp, ens, or eth).
 
-    Locate existing Netplan configuration files.
+Locate existing Netplan configuration files.
 
-$ sudo ls -la /etc/netplan/
+    $ sudo ls -la /etc/netplan/
 
-    Create or edit the Netplan configuration file.
+Create or edit the Netplan configuration file.
 
-$ sudo nano /etc/netplan/01-netcfg.yaml
+    $ sudo nano /etc/netplan/01-netcfg.yaml
 
-    Configure static IP address settings.
+Configure static IP address settings.
 
-network:  
-  version: 2  
-  renderer: networkd  
-  ethernets:    
-    enp0s3:      
-      dhcp4: no      
-      addresses:        
-        - 192.168.1.100/24      
-      gateway4: 192.168.1.1      
-      nameservers:        
-        addresses: [8.8.8.8, 1.1.1.1]
+    network:  
+      version: 2  
+      renderer: networkd  
+      ethernets:    
+        enp0s3:      
+          dhcp4: no      
+          addresses:        
+            - 192.168.1.100/24      
+          gateway4: 192.168.1.1      
+          nameservers:        
+            addresses: [8.8.8.8, 1.1.1.1]
 
 Replace enp0s3 with your actual interface name and adjust IP addresses for your network.
 
-    Test the configuration before applying permanently.
+Test the configuration before applying permanently.
 
-$ sudo netplan try
+    $ sudo netplan try
 
 This command applies the configuration temporarily and automatically reverts if not confirmed within 120 seconds.
 
-    Apply the configuration permanently.
+Apply the configuration permanently.
 
-$ sudo netplan apply
+    $ sudo netplan apply
 
-    Verify the static IP configuration.
+Verify the static IP configuration.
 
-$ ip addr show enp0s3
-
-$ ping -c 4 8.8.8.8
+    $ ip addr show enp0s3
+    
+    $ ping -c 4 8.8.8.8
 
 Configure Dynamic IP Using Netplan (Ubuntu 18.04+)
 
 Dynamic IP configuration through Netplan enables automatic network configuration via DHCP, suitable for most desktop environments and flexible server deployments.
 
-    Edit the Netplan configuration file.
+ Edit the Netplan configuration file.
 
-$ sudo nano /etc/netplan/01-netcfg.yaml
+    $ sudo nano /etc/netplan/01-netcfg.yaml
 
-    Configure DHCP for automatic IP assignment.
+Configure DHCP for automatic IP assignment.
 
-network:  
-  version: 2  
-  renderer: networkd  
-  ethernets:    
-    enp0s3:      
-      dhcp4: true      
-      dhcp6: false
+    network:  
+      version: 2  
+      renderer: networkd  
+      ethernets:    
+        enp0s3:      
+          dhcp4: true      
+          dhcp6: false
 
-    Apply the DHCP configuration.
+ Apply the DHCP configuration.
 
-$ sudo netplan apply
+    $ sudo netplan apply
 
-    Verify dynamic IP assignment.
+Verify dynamic IP assignment.
 
-$ ip addr show enp0s3
-
-$ dhclient -v enp0s3
+    $ ip addr show enp0s3
+    
+    $ dhclient -v enp0s3
 
 Configure Static IP Using NetworkManager
 
 NetworkManager provides both command-line and graphical tools for network configuration, working across all Ubuntu versions and offering user-friendly management options.
 
-    Check NetworkManager status and available connections.
+ Check NetworkManager status and available connections.
 
-$ sudo systemctl status NetworkManager
+    $ sudo systemctl status NetworkManager
+    
+    $ nmcli connection show
 
-$ nmcli connection show
+Create a new static IP connection.
+    
+    $ sudo nmcli connection add type ethernet con-name "Static-Connection" ifname enp0s3
 
-    Create a new static IP connection.
+Configure the static IP parameters.
 
-$ sudo nmcli connection add type ethernet con-name "Static-Connection" ifname enp0s3
+    $ sudo nmcli connection modify "Static-Connection" ipv4.addresses 192.168.1.100/24
+    
+    $ sudo nmcli connection modify "Static-Connection" ipv4.gateway 192.168.1.1
+    
+    $ sudo nmcli connection modify "Static-Connection" ipv4.dns "8.8.8.8,1.1.1.1"
+    
+    $ sudo nmcli connection modify "Static-Connection" ipv4.method manual
 
-    Configure the static IP parameters.
+Activate the static connection.
 
-$ sudo nmcli connection modify "Static-Connection" ipv4.addresses 192.168.1.100/24
+    $ sudo nmcli connection up "Static-Connection"
 
-$ sudo nmcli connection modify "Static-Connection" ipv4.gateway 192.168.1.1
+Verify the connection status.
 
-$ sudo nmcli connection modify "Static-Connection" ipv4.dns "8.8.8.8,1.1.1.1"
-
-$ sudo nmcli connection modify "Static-Connection" ipv4.method manual
-
-    Activate the static connection.
-
-$ sudo nmcli connection up "Static-Connection"
-
-    Verify the connection status.
-
-$ nmcli connection show --active
-
-$ ip addr show enp0s3
+    $ nmcli connection show --active
+    
+    $ ip addr show enp0s3
 
 Configure Dynamic IP Using NetworkManager
 
 NetworkManager simplifies DHCP configuration through both command-line tools and graphical interfaces available in Ubuntu Desktop environments.
 
-    Create a new DHCP connection.
+Create a new DHCP connection.
 
-$ sudo nmcli connection add type ethernet con-name "DHCP-Connection" ifname enp0s3
+    $ sudo nmcli connection add type ethernet con-name "DHCP-Connection" ifname enp0s3
 
-    Set the connection to use DHCP.
+Set the connection to use DHCP.
 
-$ sudo nmcli connection modify "DHCP-Connection" ipv4.method auto
+    $ sudo nmcli connection modify "DHCP-Connection" ipv4.method auto
 
-    Activate the DHCP connection.
+Activate the DHCP connection.
 
-$ sudo nmcli connection up "DHCP-Connection"
+    $ sudo nmcli connection up "DHCP-Connection"
 
-    Verify automatic IP assignment.
+Verify automatic IP assignment.
 
-$ nmcli connection show "DHCP-Connection"
+    $ nmcli connection show "DHCP-Connection"
 
-$ ip addr show enp0s3
+    $ ip addr show enp0s3
 
 Configure IP Using Ubuntu GUI (Desktop Only)
 
 Ubuntu Desktop provides graphical network configuration through the Settings application, offering an intuitive interface for users preferring visual network management.
 
-    Open the Settings application.
+Open the Settings application.
 
-$ gnome-control-center
+    $ gnome-control-center
 
 Or use the GUI: Activities → Settings → Network
 
-    Select your network interface from the list of available connections.
-    Click the gear icon next to your connection to access detailed settings.
+Select your network interface from the list of available connections.
+Click the gear icon next to your connection to access detailed settings.
 
 For static IP configuration:
 
@@ -213,133 +213,134 @@ Configure Legacy Network Interfaces (Ubuntu 16.04 and Earlier)
 
 Older Ubuntu versions use the traditional /etc/network/interfaces file for network configuration. This method also serves as a backup option on newer Ubuntu systems.
 
-    Check if the legacy configuration file exists.
+Check if the legacy configuration file exists.
 
-$ ls -la /etc/network/interfaces
+    $ ls -la /etc/network/interfaces
 
-    Edit the network interfaces file.
+Edit the network interfaces file.
 
-$ sudo nano /etc/network/interfaces
+    $ sudo nano /etc/network/interfaces
 
-    Configure static IP using the legacy format.
+Configure static IP using the legacy format.
 
 # Loopback interface  
-auto lo  
-iface lo inet loopback  
+    auto lo  
+    iface lo inet loopback  
 
 # Primary network interface - Static IP  
-auto enp0s3  
-iface enp0s3 inet static     
-    address 192.168.1.100     
-    netmask 255.255.255.0     
-    gateway 192.168.1.1     
-    dns-nameservers 8.8.8.8 1.1.1.1
+    auto enp0s3  
+    iface enp0s3 inet static     
+        address 192.168.1.100     
+        netmask 255.255.255.0     
+        gateway 192.168.1.1     
+        dns-nameservers 8.8.8.8 1.1.1.1
 
-    Configure DHCP using the legacy format.
+Configure DHCP using the legacy format.
 
 # Loopback interface  
-auto lo   
-iface lo inet loopback  
+    auto lo   
+    iface lo inet loopback  
 
 # Primary network interface - DHCP  
-auto enp0s3  
-iface enp0s3 inet dhcp
+    auto enp0s3  
+    iface enp0s3 inet dhcp
 
-    Restart networking to apply changes.
+Restart networking to apply changes.
 
-$ sudo systemctl restart networking
+    $ sudo systemctl restart networking
 
 Temporary IP Configuration
 
 Configure IP addresses temporarily for testing or troubleshooting without making permanent changes to your Ubuntu system configuration.
 
-    Assign a temporary static IP address.
+Assign a temporary static IP address.
 
-$ sudo ip addr add 192.168.1.150/24 dev enp0s3
+    $ sudo ip addr add 192.168.1.150/24 dev enp0s3
 
-    Set a temporary default gateway.
+Set a temporary default gateway.
 
-$ sudo ip route add default via 192.168.1.1
+    $ sudo ip route add default via 192.168.1.1
 
-    Remove temporary IP configuration.
+Remove temporary IP configuration.
+    
+    $ sudo ip addr del 192.168.1.150/24 dev enp0s3
+    
+    $ sudo ip route del default via 192.168.1.1
 
-$ sudo ip addr del 192.168.1.150/24 dev enp0s3
+Bring interface up or down temporarily.
 
-$ sudo ip route del default via 192.168.1.1
-
-    Bring interface up or down temporarily.
-
-$ sudo ip link set enp0s3 down
-
-$ sudo ip link set enp0s3 up
+    $ sudo ip link set enp0s3 down
+    
+    $ sudo ip link set enp0s3 up
 
 [!WARNING] Temporary configurations using the ip command do not persist across reboots. Use permanent configuration methods for production systems.
 Manage DNS Configuration
 
 Proper DNS configuration ensures domain name resolution works correctly regardless of your chosen IP addressing method in Ubuntu.
 
-    Check current DNS configuration.
+Check current DNS configuration.
 
-$ systemd-resolve --status
+    $ systemd-resolve --status
+    
+    $ cat /etc/resolv.conf
 
-$ cat /etc/resolv.conf
+Configure DNS through systemd-resolved (Ubuntu 18.04+).
 
-    Configure DNS through systemd-resolved (Ubuntu 18.04+).
-
-$ sudo nano /etc/systemd/resolved.conf
+    $ sudo nano /etc/systemd/resolved.conf
 
 Add DNS configuration:
 
 [Resolve]  
-DNS=8.8.8.8 1.1.1.1  
-FallbackDNS=192.168.1.1  
-Domains=local
 
-    Restart systemd-resolved service.
+    DNS=8.8.8.8 1.1.1.1  
+    FallbackDNS=192.168.1.1  
+    Domains=local
 
-$ sudo systemctl restart systemd-resolved
+Restart systemd-resolved service.
 
-    Test DNS resolution.
+    $ sudo systemctl restart systemd-resolved
 
-$ nslookup google.com
+Test DNS resolution.
 
-$ dig ubuntu.com
+    $ nslookup google.com
+    
+    $ dig ubuntu.com
 
 Verify Network Configuration
 
 Comprehensive verification ensures your Ubuntu network configuration functions correctly and provides expected connectivity across different network layers.
 
-    Check IP address assignment and interface status.
+Check IP address assignment and interface status.
 
-$ ip addr show
+    $ ip addr show
+    
+    $ ip link show
 
-$ ip link show
+Test local network connectivity.
 
-    Test local network connectivity.
+    $ ping -c 4 192.168.1.1
+    
+    $ arp -a
 
-$ ping -c 4 192.168.1.1
+Test internet connectivity and routing.
+    
+    $ ping -c 4 8.8.8.8
+    
+    $ traceroute google.com
 
-$ arp -a
+Verify DNS resolution functionality.
 
-    Test internet connectivity and routing.
+    $ nslookup ubuntu.com
+    
+    $ host canonical.com
 
-$ ping -c 4 8.8.8.8
+Check network service status.
 
-$ traceroute google.com
+    $ sudo systemctl status NetworkManager
+    
+    $ sudo systemctl status systemd-networkd
 
-    Verify DNS resolution functionality.
-
-$ nslookup ubuntu.com
-
-$ host canonical.com
-
-    Check network service status.
-
-$ sudo systemctl status NetworkManager
-
-$ sudo systemctl status systemd-networkd
-
-$ sudo systemctl status systemd-resolved
+    $ sudo systemctl status systemd-resolved
 
 Troubleshoot Common Ubuntu Networking Issues
 
@@ -364,23 +365,23 @@ DNS Resolution Failures:
 
 Common Troubleshooting Commands:
 
-    Check network service logs for error messages.
+Check network service logs for error messages.
 
-$ sudo journalctl -u NetworkManager
+    $ sudo journalctl -u NetworkManager
+    
+    $ sudo journalctl -u systemd-networkd
 
-$ sudo journalctl -u systemd-networkd
+Reset network configuration to defaults.
 
-    Reset network configuration to defaults.
+    $ sudo systemctl restart NetworkManager
+    
+    $ sudo systemctl restart systemd-networkd
 
-$ sudo systemctl restart NetworkManager
-
-$ sudo systemctl restart systemd-networkd
-
-    Flush DNS cache and restart resolution services.
-
-$ sudo systemd-resolve --flush-caches
-
-$ sudo systemctl restart systemd-resolved
+Flush DNS cache and restart resolution services.
+    
+    $ sudo systemd-resolve --flush-caches
+    
+    $ sudo systemctl restart systemd-resolved
 
 Best Practices for Ubuntu Network Configuration
 
